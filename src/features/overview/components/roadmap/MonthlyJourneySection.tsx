@@ -58,7 +58,7 @@ export const MonthlyJourneySection: React.FC = () => {
   }, []);
 
   // Hook for the continuous, persistent Personal Journal
-  const { diaryText, lastUpdatedAt, saveDiary } = usePersonalDiary(
+  const { entries: journalEntries, addEntry, updateEntry, deleteEntry } = usePersonalDiary(
     selectedYear,
     selectedMonth
   );
@@ -231,9 +231,10 @@ export const MonthlyJourneySection: React.FC = () => {
 
         {/* Right: Personal Journal & Manifesto (Continuous & Persistent) */}
         <PersonalJournalCard
-          diaryText={diaryText}
-          lastUpdatedAt={lastUpdatedAt}
-          onSaveDiary={saveDiary}
+          entries={journalEntries}
+          onAddEntry={addEntry}
+          onUpdateEntry={updateEntry}
+          onDeleteEntry={deleteEntry}
         />
       </div>
     </div>
