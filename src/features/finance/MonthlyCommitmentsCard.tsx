@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { FinancialCommitment, FinancialCommitmentCategory } from '@/domain/types';
+import React, { useState, useMemo } from 'react';
+import { FinancialCommitment, FinancialCommitmentCategory, MonthlyRoadmapItem } from '@/domain/types';
+import { parseRoadmapNotes } from '@/features/overview/data/roadmapNotes';
 import { formatRM } from './financeUtils';
 import { Modal } from '@/components/ui/Modal';
 import { Input } from '@/components/ui/Input';
@@ -20,10 +21,13 @@ import {
   AlertCircle,
   Calendar,
   Sparkles,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 
 interface MonthlyCommitmentsCardProps {
   commitments: FinancialCommitment[];
+  monthlyRoadmaps?: MonthlyRoadmapItem[];
   onAddCommitment: (data: {
     title: string;
     amount: number;
@@ -41,7 +45,7 @@ interface MonthlyCommitmentsCardProps {
       notes?: string;
     }
   ) => Promise<void>;
-  onTogglePaid: (id: string, isPaid: boolean) => Promise<void>;
+  onTogglePaid: (id: string, isPaid: boolean, monthYear: string) => Promise<void>;
   onDeleteCommitment: (id: string) => Promise<void>;
 }
 
@@ -79,6 +83,7 @@ const CATEGORY_OPTIONS = [
 
 export const MonthlyCommitmentsCard: React.FC<MonthlyCommitmentsCardProps> = ({
   commitments,
+  monthlyRoadmaps = [],
   onAddCommitment,
   onUpdateCommitment,
   onTogglePaid,
@@ -87,6 +92,15 @@ export const MonthlyCommitmentsCard: React.FC<MonthlyCommitmentsCardProps> = ({
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingCommitment, setEditingCommitment] = useState<FinancialCommitment | null>(null);
   const [deleteId, setDeleteId] = useState<string | null>(null);
+
+  // Selected Month Switcher state (defaults to current local month)
+  const now = new Date();
+  const currentCalendarYear = now.getFullYear();
+  const currentCalendarMonth = now.getMonth() + 1;
+  const currentMonthYear = `${currentCalendarYear}-${String(currentCalendarMonth).padStart(2, '0')}`;
+
+  const [selectedYear, setSelectedYear] = useState<number>(currentCalendarYear);
+  const [selectedMonth, setSelectedMonth] = useState<number>(currentCalendarMonth);
 
   // Form states
   const [title, setTitle] = useState('');
@@ -97,12 +111,46 @@ export const MonthlyCommitmentsCard: React.FC<MonthlyCommitmentsCardProps> = ({
   const [formError, setFormError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  // Aggregations with monthly cycle auto-reset check
-  const currentMonthYear = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
-  const currentMonthLabel = new Intl.DateTimeFormat('ms-MY', { month: 'long', year: 'numeric' }).format(new Date());
+  const selectedMonthYear = `${selectedYear}-${String(selectedMonth).padStart(2, '0')}`;
+  const isViewingCurrentMonth = selectedMonthYear === currentMonthYear;
+  const isViewingPastMonth = selectedMonthYear < currentMonthYear;
+  const selectedMonthLabel = new Intl.DateTimeFormat('ms-MY', {
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(selectedYear, selectedMonth - 1, 1));
+
+  const targetRoadmapId = `rm_${selectedYear}_${String(selectedMonth).padStart(2, '0')}`;
+  const selectedRoadmap = monthlyRoadmaps.find((r) => r.id === targetRoadmapId);
+  const roadmapPaidIds = useMemo(() => {
+    return new Set(parseRoadmapNotes(selectedRoadmap?.notes).paidCommitmentIds || []);
+  }, [selectedRoadmap?.notes]);
 
   const isItemPaidThisCycle = (item: FinancialCommitment) =>
-    Boolean(item.isPaidThisMonth && item.lastPaidMonthYear === currentMonthYear);
+    roadmapPaidIds.has(item.id) ||
+    Boolean(item.isPaidThisMonth && item.lastPaidMonthYear === selectedMonthYear);
+
+  const handlePrevMonth = () => {
+    if (selectedMonth > 1) {
+      setSelectedMonth((m) => m - 1);
+    } else {
+      setSelectedMonth(12);
+      setSelectedYear((y) => y - 1);
+    }
+  };
+
+  const handleNextMonth = () => {
+    if (selectedMonth < 12) {
+      setSelectedMonth((m) => m + 1);
+    } else {
+      setSelectedMonth(1);
+      setSelectedYear((y) => y + 1);
+    }
+  };
+
+  const handleResetToCurrentMonth = () => {
+    setSelectedYear(currentCalendarYear);
+    setSelectedMonth(currentCalendarMonth);
+  };
 
   const totalBurn = commitments.reduce((sum, c) => sum + (c.amount || 0), 0);
   const totalPaid = commitments
@@ -299,16 +347,75 @@ export const MonthlyCommitmentsCard: React.FC<MonthlyCommitmentsCardProps> = ({
         </div>
       </div>
 
-      {/* Monthly Cycle Auto-Reset Explanatory Banner */}
-      <div className="flex items-start gap-2.5 p-3.5 rounded-xl bg-cyan-500/10 border border-cyan-400/20 text-xs text-cyan-200 mb-5 relative z-10">
-        <Sparkles className="w-4 h-4 text-cyan-400 shrink-0 mt-0.5" />
-        <div>
-          <span className="font-semibold text-cyan-300">
-            Active Cycle: <span className="capitalize">{currentMonthLabel}</span>
+      {/* Monthly Cycle Selector & Explanatory Banner */}
+      <div
+        className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border text-xs mb-5 relative z-10 transition-colors ${
+          isViewingPastMonth
+            ? 'bg-amber-500/10 border-amber-400/25 text-amber-100'
+            : 'bg-cyan-500/10 border-cyan-400/20 text-cyan-200'
+        }`}
+      >
+        <div className="flex items-start gap-2.5">
+          <Sparkles
+            className={`w-4 h-4 shrink-0 mt-0.5 ${
+              isViewingPastMonth ? 'text-amber-400' : 'text-cyan-400'
+            }`}
+          />
+          <div>
+            <span
+              className={`font-semibold flex items-center gap-2 flex-wrap ${
+                isViewingPastMonth ? 'text-amber-300' : 'text-cyan-300'
+              }`}
+            >
+              <span>
+                {isViewingPastMonth ? 'Rekod Bulan Lepas:' : 'Active Cycle:'}{' '}
+                <span className="capitalize">{selectedMonthLabel}</span>
+              </span>
+              {!isViewingCurrentMonth && (
+                <button
+                  type="button"
+                  onClick={handleResetToCurrentMonth}
+                  className="px-2 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-[10px] font-medium text-white transition-colors"
+                >
+                  Kembali ke Bulan Semasa
+                </button>
+              )}
+            </span>
+            <p
+              className={`text-[11px] mt-0.5 leading-relaxed ${
+                isViewingPastMonth ? 'text-amber-200/80' : 'text-cyan-200/80'
+              }`}
+            >
+              {isViewingPastMonth
+                ? `Anda sedang melihat rekod untuk ${selectedMonthLabel}. Tick bil yang terlewat dibayar di sini tanpa menjejaskan rekod bulan semasa.`
+                : `When you check (✓) as paid, the bill is marked complete for ${selectedMonthLabel}. Use the arrows to switch months anytime.`}
+            </p>
+          </div>
+        </div>
+
+        {/* Month Switcher Controls */}
+        <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0 bg-black/25 border border-white/10 rounded-xl p-1">
+          <button
+            type="button"
+            onClick={handlePrevMonth}
+            title="Bulan Sebelumnya"
+            aria-label="Bulan Sebelumnya"
+            className="p-1.5 rounded-lg hover:bg-white/10 text-white/75 hover:text-white transition-colors"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <span className="px-2.5 text-xs font-semibold text-white capitalize min-w-[115px] text-center">
+            {selectedMonthLabel}
           </span>
-          <p className="text-[11px] text-cyan-200/80 mt-0.5 leading-relaxed">
-            When you check (✓) as paid, the bill is marked complete for {currentMonthLabel}. On the 1st of each new month, this checklist will automatically reset for the new cycle!
-          </p>
+          <button
+            type="button"
+            onClick={handleNextMonth}
+            title="Bulan Seterusnya"
+            aria-label="Bulan Seterusnya"
+            className="p-1.5 rounded-lg hover:bg-white/10 text-white/75 hover:text-white transition-colors"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
         </div>
       </div>
 
@@ -328,10 +435,12 @@ export const MonthlyCommitmentsCard: React.FC<MonthlyCommitmentsCardProps> = ({
             const catColor = CATEGORY_COLORS[item.category] || CATEGORY_COLORS.other;
             const isPaid = isItemPaidThisCycle(item);
             const isDueSoon =
+              isViewingCurrentMonth &&
               !isPaid &&
               item.dueDayOfMonth >= currentDay &&
               item.dueDayOfMonth - currentDay <= 3;
-            const isOverdue = !isPaid && item.dueDayOfMonth < currentDay;
+            const isOverdue =
+              !isPaid && (isViewingPastMonth || (isViewingCurrentMonth && item.dueDayOfMonth < currentDay));
 
             return (
               <div
@@ -345,9 +454,9 @@ export const MonthlyCommitmentsCard: React.FC<MonthlyCommitmentsCardProps> = ({
                 <div className="flex items-start sm:items-center gap-3 min-w-0">
                   <button
                     type="button"
-                    onClick={() => onTogglePaid(item.id, !isPaid)}
+                    onClick={() => onTogglePaid(item.id, !isPaid, selectedMonthYear)}
                     className="flex-shrink-0 text-content-tertiary hover:text-emerald-400 transition-colors p-1"
-                    title={isPaid ? 'Mark as unpaid' : 'Mark as paid'}
+                    title={isPaid ? `Mark as unpaid (${selectedMonthLabel})` : `Mark as paid (${selectedMonthLabel})`}
                   >
                     {isPaid ? (
                       <CheckCircle2 className="w-5 h-5 text-emerald-400" />
@@ -388,7 +497,7 @@ export const MonthlyCommitmentsCard: React.FC<MonthlyCommitmentsCardProps> = ({
                       )}
                       {isOverdue && (
                         <span className="flex items-center gap-1 text-[11px] font-semibold text-rose-400 bg-rose-400/10 px-1.5 py-0.5 rounded border border-rose-400/20">
-                          <AlertCircle className="w-3 h-3" /> Past Due Date
+                          <AlertCircle className="w-3 h-3" /> {isViewingPastMonth ? 'Tunggakan / Unpaid' : 'Past Due Date'}
                         </span>
                       )}
                       {item.notes && <span className="truncate italic">• {item.notes}</span>}

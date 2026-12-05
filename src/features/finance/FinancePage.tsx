@@ -66,6 +66,7 @@ export const FinancePage: React.FC = () => {
   const wishlistItems = useLiveQuery(() => db.wishlistItems.toArray(), []) ?? [];
   const savingsGoals = useLiveQuery(() => db.savingsGoals.toArray(), []) ?? [];
   const savingsDeposits = useLiveQuery(() => db.savingsDeposits.toArray(), []) ?? [];
+  const monthlyRoadmaps = useLiveQuery(() => db.monthlyRoadmaps.toArray(), []) ?? [];
 
   const profile = profiles[0] ?? null;
 
@@ -411,15 +412,15 @@ export const FinancePage: React.FC = () => {
           <div className="finance-card-anim">
             <MonthlyCommitmentsCard
               commitments={commitments}
+              monthlyRoadmaps={monthlyRoadmaps}
               onAddCommitment={async (data) => {
                 await atomicAddCommitment(db, data);
               }}
               onUpdateCommitment={async (id, data) => {
                 await atomicUpdateCommitment(db, id, data);
               }}
-              onTogglePaid={async (id, isPaid) => {
-                const currentMonthYear = `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
-                await atomicToggleCommitmentPaid(db, id, isPaid, currentMonthYear);
+              onTogglePaid={async (id, isPaid, monthYear) => {
+                await atomicToggleCommitmentPaid(db, id, isPaid, monthYear);
               }}
               onDeleteCommitment={async (id) => {
                 await atomicDeleteCommitment(db, id);

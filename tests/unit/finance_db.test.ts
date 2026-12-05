@@ -96,6 +96,43 @@ describe('Finance & Wealth Database Operations (Dexie v4)', () => {
       const deleted = await testDb.financialCommitments.get(rent.id);
       expect(deleted).toBeUndefined();
     });
+
+    it('tracks paid status independently per month (e.g., late November tick in December)', async () => {
+      const { parseRoadmapNotes } = await import('@/features/overview/data/roadmapNotes');
+      const internet = await atomicAddCommitment(testDb, {
+        title: 'TIME Fibre',
+        amount: 139,
+        category: 'utilities',
+        dueDayOfMonth: 20,
+        isPaidThisMonth: false,
+        autoRenew: true,
+      });
+
+      // Paid December first
+      await atomicToggleCommitmentPaid(testDb, internet.id, true, '2026-12');
+      // Then retroactively tick November
+      await atomicToggleCommitmentPaid(testDb, internet.id, true, '2026-11');
+
+      const novRoadmap = await testDb.monthlyRoadmaps.get('rm_2026_11');
+      const decRoadmap = await testDb.monthlyRoadmaps.get('rm_2026_12');
+      expect(parseRoadmapNotes(novRoadmap?.notes).paidCommitmentIds).toContain(internet.id);
+      expect(parseRoadmapNotes(decRoadmap?.notes).paidCommitmentIds).toContain(internet.id);
+
+      // FinancialCommitment still reflects the newest month (2026-12)
+      const current = await testDb.financialCommitments.get(internet.id);
+      expect(current?.lastPaidMonthYear).toBe('2026-12');
+      expect(current?.isPaidThisMonth).toBe(true);
+
+      // Unticking November should not untick December
+      await atomicToggleCommitmentPaid(testDb, internet.id, false, '2026-11');
+      const novAfter = await testDb.monthlyRoadmaps.get('rm_2026_11');
+      const decAfter = await testDb.monthlyRoadmaps.get('rm_2026_12');
+      expect(parseRoadmapNotes(novAfter?.notes).paidCommitmentIds).not.toContain(internet.id);
+      expect(parseRoadmapNotes(decAfter?.notes).paidCommitmentIds).toContain(internet.id);
+      const currentAfter = await testDb.financialCommitments.get(internet.id);
+      expect(currentAfter?.isPaidThisMonth).toBe(true);
+      expect(currentAfter?.lastPaidMonthYear).toBe('2026-12');
+    });
   });
 
   describe('Debts & Loan Payoff Tracker', () => {

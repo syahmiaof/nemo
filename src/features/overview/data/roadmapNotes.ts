@@ -12,6 +12,7 @@ export interface RoadmapNotesPayload {
   diaryUpdatedAt?: string;
   journalEntries?: JournalEntry[];
   journalEntriesUpdatedAt?: string;
+  paidCommitmentIds?: string[];
   rawSmartGoal?: string;
   rawAchieved?: string;
   rawWant?: string;
@@ -32,6 +33,10 @@ export function parseRoadmapNotes(notesStr?: string): RoadmapNotesPayload {
           )
         : undefined;
 
+      const validPaidCommitments = Array.isArray(parsed.paidCommitmentIds)
+        ? parsed.paidCommitmentIds.filter((id: unknown): id is string => typeof id === 'string')
+        : undefined;
+
       return {
         bestVersionDays: Array.isArray(parsed.bestVersionDays)
           ? parsed.bestVersionDays.filter((d: unknown): d is number => typeof d === 'number' && d >= 1 && d <= 31)
@@ -41,6 +46,7 @@ export function parseRoadmapNotes(notesStr?: string): RoadmapNotesPayload {
         journalEntries: validEntries,
         journalEntriesUpdatedAt:
           typeof parsed.journalEntriesUpdatedAt === 'string' ? parsed.journalEntriesUpdatedAt : undefined,
+        paidCommitmentIds: validPaidCommitments,
         rawSmartGoal: typeof parsed.rawSmartGoal === 'string' ? parsed.rawSmartGoal : undefined,
         rawAchieved: typeof parsed.rawAchieved === 'string' ? parsed.rawAchieved : undefined,
         rawWant: typeof parsed.rawWant === 'string' ? parsed.rawWant : undefined,

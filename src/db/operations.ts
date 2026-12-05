@@ -22,6 +22,7 @@ import type {
   PrayerTimeName,
 } from '@/domain/types';
 import type { BackupData } from '@/domain/schemas';
+import { parseRoadmapNotes, serializeRoadmapNotes } from '@/features/overview/data/roadmapNotes';
 
 export interface IntegrityAuditResult {
   valid: boolean;
@@ -758,6 +759,8 @@ export async function atomicAddCommitment(
 
 /**
  * Toggles a commitment payment status for the given month/year cycle.
+ * Stores per-month settlement in monthlyRoadmaps (`rm_YYYY_MM.notes.paidCommitmentIds`)
+ * so past months (e.g. November) can be ticked in December without overwriting December.
  */
 export async function atomicToggleCommitmentPaid(
   database: NemoDatabase,
@@ -766,12 +769,78 @@ export async function atomicToggleCommitmentPaid(
   monthYear?: string
 ): Promise<void> {
   const now = new Date().toISOString();
-  const currentMonth = monthYear || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
-  await database.financialCommitments.update(id, {
-    isPaidThisMonth: isPaid,
-    lastPaidMonthYear: isPaid ? currentMonth : undefined,
-    updatedAt: now,
-  });
+  const targetMonth =
+    monthYear || `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}`;
+
+  await database.transaction(
+    'rw',
+    [database.financialCommitments, database.monthlyRoadmaps, database.syncMutations],
+    async () => {
+      const existing = await database.financialCommitments.get(id);
+      if (!existing) return;
+
+      // 1. Persist per-month paid status inside monthlyRoadmaps (rm_YYYY_MM)
+      const match = /^(\d{4})-(\d{2})$/.exec(targetMonth);
+      if (match) {
+        const yearNum = parseInt(match[1], 10);
+        const monthNum = parseInt(match[2], 10);
+        const roadmapId = `rm_${yearNum}_${match[2]}`;
+        const roadmap = await database.monthlyRoadmaps.get(roadmapId);
+        const notesObj = parseRoadmapNotes(roadmap?.notes);
+        const paidSet = new Set(notesObj.paidCommitmentIds || []);
+
+        if (isPaid) {
+          paidSet.add(id);
+        } else {
+          paidSet.delete(id);
+        }
+
+        notesObj.paidCommitmentIds = Array.from(paidSet);
+        const serializedNotes = serializeRoadmapNotes(notesObj);
+
+        if (roadmap) {
+          await database.monthlyRoadmaps.put({
+            ...roadmap,
+            notes: serializedNotes,
+            updatedAt: now,
+          });
+        } else {
+          await database.monthlyRoadmaps.put({
+            id: roadmapId,
+            year: yearNum,
+            month: monthNum,
+            theme: '-',
+            primaryGoal: '-',
+            strategy: '-',
+            mascot: 'rocket',
+            status: 'in_progress',
+            notes: serializedNotes,
+            createdAt: now,
+            updatedAt: now,
+          });
+        }
+      }
+
+      // 2. Keep financialCommitments fields updated without clobbering newer months
+      if (isPaid) {
+        if (!existing.lastPaidMonthYear || targetMonth >= existing.lastPaidMonthYear) {
+          await database.financialCommitments.update(id, {
+            isPaidThisMonth: true,
+            lastPaidMonthYear: targetMonth,
+            updatedAt: now,
+          });
+        }
+      } else {
+        if (!monthYear || existing.lastPaidMonthYear === targetMonth) {
+          await database.financialCommitments.update(id, {
+            isPaidThisMonth: false,
+            lastPaidMonthYear: undefined,
+            updatedAt: now,
+          });
+        }
+      }
+    }
+  );
 }
 
 export async function atomicDeleteCommitment(database: NemoDatabase, id: string): Promise<void> {
