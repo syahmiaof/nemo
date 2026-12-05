@@ -15,13 +15,6 @@ import {
   atomicUpdateDebtPayment,
   atomicDeleteDebtPayment,
   atomicDeleteDebt,
-  atomicAddWishlistItem,
-  atomicToggleWishlistBought,
-  atomicConvertWishlistToSavings,
-  atomicDeleteWishlistItem,
-  atomicAddSavingsGoal,
-  atomicRecordSavingsDeposit,
-  atomicDeleteSavingsGoal,
   atomicAddIncomeItem,
   atomicDeleteIncomeItem,
 } from '@/db/operations';
@@ -30,15 +23,11 @@ import { FinancialProfileModal } from './FinancialProfileModal';
 import { IncomeStreamsCard } from './IncomeStreamsCard';
 import { MonthlyCommitmentsCard } from './MonthlyCommitmentsCard';
 import { DebtsManagerCard } from './DebtsManagerCard';
-import { WishlistCard } from './WishlistCard';
-import { SavingsGoalsCard } from './SavingsGoalsCard';
 import { PageHeading } from '@/components/ui/PageHeading';
 import { useReducedMotion } from '@/design/useReducedMotion';
 import {
   Wallet,
   CreditCard,
-  ShoppingBag,
-  PiggyBank,
   CalendarDays,
   LayoutGrid,
   ShieldCheck,
@@ -49,7 +38,7 @@ import {
 
 gsap.registerPlugin(useGSAP);
 
-type FinanceTab = 'all' | 'incomes' | 'commitments' | 'debts' | 'wishlist' | 'savings';
+type FinanceTab = 'all' | 'incomes' | 'commitments' | 'debts';
 
 export const FinancePage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<FinanceTab>('all');
@@ -63,9 +52,6 @@ export const FinancePage: React.FC = () => {
   const commitments = useLiveQuery(() => db.financialCommitments.toArray(), []) ?? [];
   const debts = useLiveQuery(() => db.debts.toArray(), []) ?? [];
   const debtPayments = useLiveQuery(() => db.debtPayments.toArray(), []) ?? [];
-  const wishlistItems = useLiveQuery(() => db.wishlistItems.toArray(), []) ?? [];
-  const savingsGoals = useLiveQuery(() => db.savingsGoals.toArray(), []) ?? [];
-  const savingsDeposits = useLiveQuery(() => db.savingsDeposits.toArray(), []) ?? [];
   const monthlyRoadmaps = useLiveQuery(() => db.monthlyRoadmaps.toArray(), []) ?? [];
 
   const profile = profiles[0] ?? null;
@@ -369,8 +355,6 @@ export const FinancePage: React.FC = () => {
           { key: 'incomes', label: `Income Streams (${incomeItems.length})`, icon: Wallet },
           { key: 'commitments', label: `Commitments & Bills (${commitments.length})`, icon: CalendarDays },
           { key: 'debts', label: `Debt Payoff (${debts.length})`, icon: CreditCard },
-          { key: 'wishlist', label: `Anti-Impulse Vault (${wishlistItems.length})`, icon: ShoppingBag },
-          { key: 'savings', label: `Sinking Funds (${savingsGoals.length})`, icon: PiggyBank },
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.key;
@@ -451,47 +435,6 @@ export const FinancePage: React.FC = () => {
               }}
               onDeleteDebt={async (id) => {
                 await atomicDeleteDebt(db, id);
-              }}
-            />
-          </div>
-        )}
-
-        {(activeTab === 'all' || activeTab === 'wishlist') && (
-          <div className="finance-card-anim">
-            <WishlistCard
-              wishlistItems={wishlistItems}
-              onAddWishlistItem={async (data) => {
-                await atomicAddWishlistItem(db, data);
-              }}
-              onToggleBought={async (id, isBought) => {
-                await atomicToggleWishlistBought(db, id, isBought);
-              }}
-              onConvertToSavings={async (id) => {
-                await atomicConvertWishlistToSavings(db, id, {
-                  category: 'gadget',
-                  color: '#38BDF8',
-                });
-              }}
-              onDeleteWishlistItem={async (id) => {
-                await atomicDeleteWishlistItem(db, id);
-              }}
-            />
-          </div>
-        )}
-
-        {(activeTab === 'all' || activeTab === 'savings') && (
-          <div className="finance-card-anim">
-            <SavingsGoalsCard
-              savingsGoals={savingsGoals}
-              deposits={savingsDeposits}
-              onAddSavingsGoal={async (data) => {
-                await atomicAddSavingsGoal(db, data);
-              }}
-              onRecordDeposit={async (data) => {
-                await atomicRecordSavingsDeposit(db, data);
-              }}
-              onDeleteSavingsGoal={async (id) => {
-                await atomicDeleteSavingsGoal(db, id);
               }}
             />
           </div>
