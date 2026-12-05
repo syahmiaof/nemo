@@ -11,7 +11,6 @@ import {
   Moon,
   HeartPulse,
   Wallet,
-  BarChart3,
   Settings,
   ShieldCheck,
 } from 'lucide-react';
@@ -37,7 +36,6 @@ export const Sidebar: React.FC<SidebarProps> = ({ settings }) => {
     { to: '/ibadah', label: 'Ibadah', icon: Moon },
     { to: '/health', label: 'Health', icon: HeartPulse },
     { to: '/finance', label: 'Finance', icon: Wallet },
-    { to: '/insights', label: 'Insights', icon: BarChart3 },
   ];
 
   const linkClass = ({ isActive }: { isActive: boolean }) =>

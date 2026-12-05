@@ -1,6 +1,4 @@
 import React, { useRef } from 'react';
-import { Link } from 'react-router-dom';
-import { ArrowUpRight } from 'lucide-react';
 import { useGSAP } from '@gsap/react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
@@ -143,9 +141,6 @@ export const WeeklyMomentumCard: React.FC<WeeklyMomentumCardProps> = ({
     <section ref={panelRef} className="glass-panel room-gauge-panel" aria-labelledby="targets-title">
       <div className="panel-heading">
         <h2 id="targets-title">Weekly momentum</h2>
-        <Link to="/insights" className="icon-button" aria-label="Open insights">
-          <ArrowUpRight size={18} />
-        </Link>
       </div>
 
       <div className="room-gauge-body">

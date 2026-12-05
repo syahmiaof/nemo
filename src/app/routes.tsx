@@ -13,7 +13,6 @@ import { HealthPage } from '@/features/health/HealthPage';
 import { FinancePage } from '@/features/finance/FinancePage';
 import { VisionBoardPage } from '@/features/vision/VisionBoardPage';
 import { IbadahPage } from '@/features/ibadah/IbadahPage';
-import { InsightsPage } from '@/features/insights/InsightsPage';
 import { SettingsPage } from '@/features/settings/SettingsPage';
 import { Button } from '@/components/ui/Button';
 import { Link } from 'react-router-dom';
@@ -54,7 +53,6 @@ export const router = createBrowserRouter([
       { path: 'ibadah', element: <IbadahPage /> },
       { path: 'health', element: <HealthPage /> },
       { path: 'finance', element: <FinancePage /> },
-      { path: 'insights', element: <InsightsPage /> },
       { path: 'settings', element: <SettingsPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],

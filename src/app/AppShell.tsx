@@ -36,7 +36,6 @@ const navTabs = [
   { to: '/ibadah', label: 'Ibadah' },
   { to: '/health', label: 'Health' },
   { to: '/finance', label: 'Finance' },
-  { to: '/insights', label: 'Insights' },
 ];
 
 function HeaderClock({ hourFormat }: { hourFormat: '12h' | '24h' }) {

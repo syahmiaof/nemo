@@ -1,6 +1,5 @@
 import { useMemo, useState, useRef } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Link } from 'react-router-dom';
 import {
   Plus,
   ArrowUpRight,
@@ -215,9 +214,6 @@ export function OverviewPage() {
             <span className="text-[11px] font-mono font-medium px-2.5 py-0.5 rounded-full bg-accent-mint/15 text-accent-mint border border-accent-mint/30">
               Projects
             </span>
-            <Link to="/insights" className="icon-button" aria-label="Open insights">
-              <ArrowUpRight size={20} />
-            </Link>
           </div>
 
           <div ref={chartSummaryRef} className="chart-summary">
