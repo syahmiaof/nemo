@@ -21,6 +21,8 @@ import {
   Pencil,
   History,
   Calendar,
+  ChevronLeft,
+  ChevronRight,
 } from 'lucide-react';
 
 interface DebtsManagerCardProps {
@@ -143,9 +145,55 @@ export const DebtsManagerCard: React.FC<DebtsManagerCardProps> = ({
   const [paymentError, setPaymentError] = useState<string | null>(null);
   const [isPaying, setIsPaying] = useState(false);
 
-  // Current Cycle Meta (computed in user local timezone)
-  const currentMonthPrefix = getLocalYearMonth(); // e.g. '2026-11'
-  const currentMonthName = new Date().toLocaleDateString('en-US', { month: 'short' });
+  // Selected Month Switcher state (defaults to current local month)
+  const now = new Date();
+  const currentCalendarYear = now.getFullYear();
+  const currentCalendarMonth = now.getMonth() + 1;
+  const currentMonthPrefix = getLocalYearMonth(now); // e.g. '2026-12'
+
+  const [selectedYear, setSelectedYear] = useState<number>(currentCalendarYear);
+  const [selectedMonth, setSelectedMonth] = useState<number>(currentCalendarMonth);
+
+  const selectedMonthPrefix = `${selectedYear}-${String(selectedMonth).padStart(2, '0')}`;
+  const isViewingCurrentMonth = selectedMonthPrefix === currentMonthPrefix;
+  const isViewingPastMonth = selectedMonthPrefix < currentMonthPrefix;
+  const selectedMonthShort = new Date(selectedYear, selectedMonth - 1, 1).toLocaleDateString('en-US', {
+    month: 'short',
+  });
+  const selectedMonthLabel = new Intl.DateTimeFormat('ms-MY', {
+    month: 'long',
+    year: 'numeric',
+  }).format(new Date(selectedYear, selectedMonth - 1, 1));
+
+  const handlePrevMonth = () => {
+    if (selectedMonth > 1) {
+      setSelectedMonth((m) => m - 1);
+    } else {
+      setSelectedMonth(12);
+      setSelectedYear((y) => y - 1);
+    }
+  };
+
+  const handleNextMonth = () => {
+    if (selectedMonth < 12) {
+      setSelectedMonth((m) => m + 1);
+    } else {
+      setSelectedMonth(1);
+      setSelectedYear((y) => y + 1);
+    }
+  };
+
+  const handleResetToCurrentMonth = () => {
+    setSelectedYear(currentCalendarYear);
+    setSelectedMonth(currentCalendarMonth);
+  };
+
+  const getDefaultDateForSelectedMonth = () => {
+    if (isViewingCurrentMonth) return getLocalDateString();
+    const daysInSelectedMonth = new Date(selectedYear, selectedMonth, 0).getDate();
+    const targetDay = Math.min(new Date().getDate(), daysInSelectedMonth);
+    return `${selectedYear}-${String(selectedMonth).padStart(2, '0')}-${String(targetDay).padStart(2, '0')}`;
+  };
 
   // Totals: only installment debts count toward monthly recurring burn
   const totalBalance = debts.reduce((sum, d) => sum + (d.currentBalance || 0), 0);
@@ -308,13 +356,16 @@ export const DebtsManagerCard: React.FC<DebtsManagerCardProps> = ({
     paymentsThisMonth: DebtPayment[]
   ) => {
     if (!isPaidThisMonth) {
-      // One-click tick: record current month installment
+      // One-click tick: record selected month installment
       try {
+        const paidAt = isViewingCurrentMonth
+          ? new Date().toISOString()
+          : getDefaultDateForSelectedMonth();
         await onRecordPayment({
           debtId: debt.id,
           amount: debt.monthlyInstallment,
-          paidAt: new Date().toISOString(),
-          note: `${currentMonthName} ${new Date().getFullYear()} Installment`,
+          paidAt,
+          note: `${selectedMonthShort} ${selectedYear} Installment`,
         });
       } catch (err) {
         console.error('Failed to quick-record installment payment:', err);
@@ -339,7 +390,7 @@ export const DebtsManagerCard: React.FC<DebtsManagerCardProps> = ({
     } else {
       setPaymentAmount(debt.monthlyInstallment.toString());
     }
-    setPaymentDate(getLocalDateString());
+    setPaymentDate(getDefaultDateForSelectedMonth());
     setPaymentNote('');
     setPaymentError(null);
   };
@@ -505,6 +556,78 @@ export const DebtsManagerCard: React.FC<DebtsManagerCardProps> = ({
         </div>
       </div>
 
+      {/* Monthly Cycle Selector Banner */}
+      <div
+        className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border text-xs mb-5 relative z-10 transition-colors ${
+          isViewingPastMonth
+            ? 'bg-amber-500/10 border-amber-400/25 text-amber-100'
+            : 'bg-cyan-500/10 border-cyan-400/20 text-cyan-200'
+        }`}
+      >
+        <div className="flex items-start gap-2.5">
+          <Sparkles
+            className={`w-4 h-4 shrink-0 mt-0.5 ${
+              isViewingPastMonth ? 'text-amber-400' : 'text-cyan-400'
+            }`}
+          />
+          <div>
+            <span
+              className={`font-semibold flex items-center gap-2 flex-wrap ${
+                isViewingPastMonth ? 'text-amber-300' : 'text-cyan-300'
+              }`}
+            >
+              <span>
+                {isViewingPastMonth ? 'Rekod Bulan Lepas:' : 'Active Cycle:'}{' '}
+                <span className="capitalize">{selectedMonthLabel}</span>
+              </span>
+              {!isViewingCurrentMonth && (
+                <button
+                  type="button"
+                  onClick={handleResetToCurrentMonth}
+                  className="px-2 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-[10px] font-medium text-white transition-colors"
+                >
+                  Kembali ke Bulan Semasa
+                </button>
+              )}
+            </span>
+            <p
+              className={`text-[11px] mt-0.5 leading-relaxed ${
+                isViewingPastMonth ? 'text-amber-200/80' : 'text-cyan-200/80'
+              }`}
+            >
+              {isViewingPastMonth
+                ? `Anda sedang melihat bayaran untuk ${selectedMonthLabel}. Klik "Tick ${selectedMonthShort}" untuk rekod bayaran bulan tersebut.`
+                : `Use the arrows to switch months if you need to tick a late payment for a previous month.`}
+            </p>
+          </div>
+        </div>
+
+        {/* Month Switcher Controls */}
+        <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0 bg-black/25 border border-white/10 rounded-xl p-1">
+          <button
+            type="button"
+            onClick={handlePrevMonth}
+            title="Bulan Sebelumnya"
+            aria-label="Bulan Sebelumnya"
+            className="p-1.5 rounded-lg hover:bg-white/10 text-white/75 hover:text-white transition-colors"
+          >
+            <ChevronLeft className="w-4 h-4" />
+          </button>
+          <span className="px-2.5 text-xs font-semibold text-white capitalize min-w-[115px] text-center">
+            {selectedMonthLabel}
+          </span>
+          <button
+            type="button"
+            onClick={handleNextMonth}
+            title="Bulan Seterusnya"
+            aria-label="Bulan Seterusnya"
+            className="p-1.5 rounded-lg hover:bg-white/10 text-white/75 hover:text-white transition-colors"
+          >
+            <ChevronRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+
       {/* Debts List */}
       {debts.length === 0 ? (
         <div className="py-12 text-center rounded-2xl border border-dashed border-white/[0.08] bg-white/[0.01] relative z-10">
@@ -530,7 +653,7 @@ export const DebtsManagerCard: React.FC<DebtsManagerCardProps> = ({
 
             // Monthly Cycle Calculation in local timezone
             const paymentsThisMonth = debtPayments.filter((p) =>
-              isPaymentInLocalMonth(p.paidAt, currentMonthPrefix)
+              isPaymentInLocalMonth(p.paidAt, selectedMonthPrefix)
             );
             const totalPaidThisMonth = paymentsThisMonth.reduce((sum, p) => sum + (p.amount || 0), 0);
             const isPaidThisMonth =
@@ -628,8 +751,8 @@ export const DebtsManagerCard: React.FC<DebtsManagerCardProps> = ({
                         }`}
                         title={
                           isPaidThisMonth
-                            ? `Paid for ${currentMonthName} (${formatRM(totalPaidThisMonth)}). Click to manage or undo.`
-                            : `Tick to record ${currentMonthName} installment (${formatRM(debt.monthlyInstallment)})`
+                            ? `Paid for ${selectedMonthShort} (${formatRM(totalPaidThisMonth)}). Click to manage or undo.`
+                            : `Tick to record ${selectedMonthShort} installment (${formatRM(debt.monthlyInstallment)})`
                         }
                       >
                         <div
@@ -643,8 +766,8 @@ export const DebtsManagerCard: React.FC<DebtsManagerCardProps> = ({
                         </div>
                         <span>
                           {isPaidThisMonth
-                            ? `Paid for ${currentMonthName}`
-                            : `Tick ${currentMonthName} (${formatRM(debt.monthlyInstallment)})`}
+                            ? `Paid for ${selectedMonthShort}`
+                            : `Tick ${selectedMonthShort} (${formatRM(debt.monthlyInstallment)})`}
                         </span>
                       </button>
                     )}
@@ -653,7 +776,7 @@ export const DebtsManagerCard: React.FC<DebtsManagerCardProps> = ({
                     {debt.debtType === 'lumpsum_flexible' && paymentsThisMonth.length > 0 && (
                       <span className="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-mono font-medium flex items-center gap-1">
                         <Check className="w-3 h-3 text-emerald-400" />
-                        {formatRM(totalPaidThisMonth)} in {currentMonthName}
+                        {formatRM(totalPaidThisMonth)} in {selectedMonthShort}
                       </span>
                     )}
 
@@ -1413,7 +1536,7 @@ export const DebtsManagerCard: React.FC<DebtsManagerCardProps> = ({
             setUndoPaymentConfirm(null);
           }
         }}
-        title={`Undo ${currentMonthName} Payment?`}
+        title={`Undo ${selectedMonthShort} Payment?`}
         description={
           undoPaymentConfirm
             ? `This will remove the recorded installment of ${formatRM(undoPaymentConfirm.payment.amount)} for "${undoPaymentConfirm.debt.title}" and restore the amount to your remaining balance.`
