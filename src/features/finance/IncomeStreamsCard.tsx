@@ -152,86 +152,38 @@ export const IncomeStreamsCard: React.FC<IncomeStreamsCardProps> = ({
       <div className="absolute -bottom-16 -left-16 w-56 h-56 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-4 mb-6 relative z-10">
+      <div className="flex items-center justify-between flex-wrap gap-4 mb-4 relative z-10">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.25)]">
-            <Wallet className="w-5 h-5" />
+          <div className="w-9 h-9 rounded-xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-emerald-400">
+            <Wallet className="w-4 h-4" />
           </div>
-          <div>
-            <h3 className="text-base font-semibold text-content-primary flex items-center gap-2">
+          <div className="flex items-center gap-2.5 flex-wrap">
+            <h3 className="text-base font-semibold text-content-primary">
               Income Streams
-              {incomes.length > 0 && (
-                <span className="text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
-                  {incomes.length} Streams
-                </span>
-              )}
             </h3>
-            <p className="text-xs text-content-secondary">
-              Recurring salary, freelance projects, or one-off side income
-            </p>
+            <span className="text-xs font-mono font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/25">
+              {formatRM(totalCurrentMonthIncome)} / bln
+            </span>
           </div>
         </div>
 
         <button
           type="button"
           onClick={handleOpenAdd}
-          className="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 shadow-[0_0_12px_rgba(16,185,129,0.2)]"
+          className="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-400/35 text-emerald-300 text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95"
         >
           <Plus className="w-4 h-4" />
-          <span>Add Income Stream</span>
+          <span>Add Income</span>
         </button>
-      </div>
-
-      {/* Metrics Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6 relative z-10">
-        <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 flex flex-col justify-between">
-          <span className="text-[11px] font-medium text-content-tertiary uppercase tracking-wider block">
-            Monthly Fixed Salary
-          </span>
-          <span className="text-2xl font-bold font-mono tracking-tight text-emerald-400">
-            {formatRM(totalRecurring)}
-          </span>
-          <span className="text-[10px] text-content-secondary mt-1 block">
-            {recurringIncomes.length} recurring sources
-          </span>
-        </div>
-
-        <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 flex flex-col justify-between">
-          <span className="text-[11px] font-medium text-content-tertiary uppercase tracking-wider block">
-            Freelance & Projects (This Month)
-          </span>
-          <span className="text-2xl font-bold font-mono tracking-tight text-cyan-400">
-            {formatRM(totalOneOffThisMonth)}
-          </span>
-          <span className="text-[10px] text-content-secondary mt-1 block">
-            {oneOffIncomesThisMonth.length} one-off project payouts
-          </span>
-        </div>
-
-        <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 flex flex-col justify-between">
-          <span className="text-[11px] font-medium text-content-tertiary uppercase tracking-wider block">
-            Total Inflow (This Month)
-          </span>
-          <span className="text-2xl font-bold font-mono tracking-tight text-white">
-            {formatRM(totalCurrentMonthIncome)}
-          </span>
-          <span className="text-[10px] text-emerald-400/80 mt-1 block">
-            Available for commitments & spending
-          </span>
-        </div>
       </div>
 
       {/* Income List */}
       {incomes.length === 0 ? (
-        <div className="py-10 text-center rounded-2xl border border-dashed border-white/[0.08] bg-white/[0.01] relative z-10">
-          <Wallet className="w-10 h-10 mx-auto text-content-tertiary mb-3 opacity-50" />
-          <p className="text-sm font-semibold text-content-primary">No income streams recorded yet</p>
-          <p className="text-xs text-content-secondary max-w-sm mx-auto mt-1">
-            Click &quot;Add Income Stream&quot; to log your base salary or any freelance client payments.
-          </p>
+        <div className="py-8 text-center rounded-2xl border border-dashed border-white/[0.08] bg-white/[0.01] relative z-10">
+          <p className="text-xs text-content-secondary">Tiada sumber pendapatan direkodkan lagi.</p>
         </div>
       ) : (
-        <div className="space-y-3 relative z-10">
+        <div className="space-y-2.5 relative z-10">
           {incomes.map((item) => {
             const badge = TYPE_BADGES[item.type] || TYPE_BADGES.monthly_salary;
             return (

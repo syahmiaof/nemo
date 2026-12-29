@@ -12,9 +12,6 @@ import {
   Trash2,
   TrendingDown,
   Building,
-  Flame,
-  Snowflake,
-  ShieldAlert,
   Award,
   Sparkles,
   Check,
@@ -51,27 +48,6 @@ interface DebtsManagerCardProps {
   onDeletePayment?: (paymentId: string) => Promise<void>;
   onDeleteDebt: (id: string) => Promise<void>;
 }
-
-const PRIORITY_LABELS: Record<DebtPriority, { label: string; icon: React.ElementType; color: string; glow: string }> = {
-  snowball: {
-    label: 'Snowball (Lowest Balance First)',
-    icon: Snowflake,
-    color: 'text-cyan-400 bg-cyan-500/15 border-cyan-400/30',
-    glow: 'shadow-[0_0_12px_rgba(6,182,212,0.2)]',
-  },
-  avalanche: {
-    label: 'Avalanche (Highest Interest First)',
-    icon: Flame,
-    color: 'text-rose-400 bg-rose-500/15 border-rose-400/30',
-    glow: 'shadow-[0_0_12px_rgba(244,63,94,0.2)]',
-  },
-  normal: {
-    label: 'Standard Schedule',
-    icon: ShieldAlert,
-    color: 'text-content-secondary bg-white/[0.04] border-white/[0.08]',
-    glow: '',
-  },
-};
 
 const PRIORITY_OPTIONS = [
   { value: 'snowball', label: 'Snowball (Focus Smallest Balance First for Quick Wins)' },
@@ -200,11 +176,6 @@ export const DebtsManagerCard: React.FC<DebtsManagerCardProps> = ({
   const totalMonthlyInstallment = debts
     .filter((d) => d.debtType !== 'lumpsum_flexible')
     .reduce((sum, d) => sum + (d.monthlyInstallment || 0), 0);
-  const totalOriginal = debts.reduce((sum, d) => sum + (d.originalPrincipal || d.currentBalance || 0), 0);
-  const overallRepaidPercent =
-    totalOriginal > 0
-      ? Math.min(100, Math.round(((totalOriginal - totalBalance) / totalOriginal) * 100))
-      : 0;
 
   const handleOpenAddModal = () => {
     setTitle('');
@@ -487,141 +458,75 @@ export const DebtsManagerCard: React.FC<DebtsManagerCardProps> = ({
       <div className="absolute -bottom-16 -left-16 w-56 h-56 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
 
       {/* Header */}
-      <div className="flex items-center justify-between flex-wrap gap-4 mb-6 relative z-10">
+      <div className="flex items-center justify-between flex-wrap gap-3 mb-4 relative z-10">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-rose-500/15 border border-rose-400/30 flex items-center justify-center text-rose-400 shadow-[0_0_15px_rgba(244,63,94,0.25)]">
-            <CreditCard className="w-5 h-5" />
+          <div className="w-9 h-9 rounded-xl bg-rose-500/15 border border-rose-400/30 flex items-center justify-center text-rose-400">
+            <CreditCard className="w-4 h-4" />
           </div>
-          <div>
+          <div className="flex items-center gap-2.5 flex-wrap">
             <h3 className="text-base font-semibold text-content-primary flex items-center gap-2">
-              Debt Repayment & Freedom Radar
+              Debt Payoff
               {totalBalance === 0 && debts.length > 0 && (
                 <span className="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
-                  <Award className="w-3.5 h-3.5" /> 100% Debt Free!
+                  <Award className="w-3.5 h-3.5" /> Debt Free
                 </span>
               )}
             </h3>
-            <p className="text-xs text-content-secondary">
-              PTPTN, study loans, car hire-purchase, credit cards with payoff forecasting & quick monthly checkoff
-            </p>
+            <span className="text-xs font-mono text-content-secondary px-2.5 py-0.5 rounded-full bg-white/[0.04] border border-white/[0.08]">
+              Baki: <strong className="text-rose-400">{formatRM(totalBalance)}</strong> • {formatRM(totalMonthlyInstallment)}/bln
+            </span>
           </div>
         </div>
 
         <button
           type="button"
           onClick={handleOpenAddModal}
-          className="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/35 text-rose-300 text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 shadow-[0_0_12px_rgba(244,63,94,0.2)]"
+          className="px-3.5 py-2 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/35 text-rose-300 text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95"
         >
           <Plus className="w-4 h-4" />
           <span>Add Debt</span>
         </button>
       </div>
 
-      {/* Summary Visual Metrics */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6 relative z-10">
-        <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 flex flex-col justify-between">
-          <span className="text-[11px] font-medium text-content-tertiary uppercase tracking-wider block">
-            Total Outstanding Balance
-          </span>
-          <span className="text-2xl font-bold font-mono tracking-tight text-rose-400">
-            {formatRM(totalBalance)}
-          </span>
-          <span className="text-[10px] text-content-tertiary mt-1 block">Remaining liability</span>
-        </div>
-
-        <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 flex flex-col justify-between">
-          <span className="text-[11px] font-medium text-content-tertiary uppercase tracking-wider block">
-            Monthly Debt Service
-          </span>
-          <span className="text-2xl font-bold font-mono tracking-tight text-white">
-            {formatRM(totalMonthlyInstallment)}
-          </span>
-          <span className="text-[10px] text-content-tertiary mt-1 block">Fixed monthly installments</span>
-        </div>
-
-        <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-4 flex flex-col justify-between">
-          <div className="flex items-center justify-between text-[11px] text-content-tertiary mb-1">
-            <span className="font-medium uppercase tracking-wider">Overall Repaid</span>
-            <span className="font-mono text-emerald-400 font-bold">{overallRepaidPercent}%</span>
-          </div>
-          <div className="text-2xl font-bold font-mono tracking-tight text-emerald-400 mb-1">
-            {formatRM(Math.max(0, totalOriginal - totalBalance))}
-          </div>
-          <div className="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
-            <div
-              className="h-full bg-gradient-to-r from-emerald-500 to-cyan-400 rounded-full transition-all duration-700"
-              style={{ width: `${overallRepaidPercent}%` }}
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Monthly Cycle Selector Banner */}
+      {/* Compact Month Switcher Bar */}
       <div
-        className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl border text-xs mb-5 relative z-10 transition-colors ${
+        className={`flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl border text-xs mb-4 relative z-10 transition-colors ${
           isViewingPastMonth
-            ? 'bg-amber-500/10 border-amber-400/25 text-amber-100'
-            : 'bg-cyan-500/10 border-cyan-400/20 text-cyan-200'
+            ? 'bg-amber-500/10 border-amber-400/25 text-amber-200'
+            : 'bg-white/[0.03] border-white/[0.08] text-content-secondary'
         }`}
       >
-        <div className="flex items-start gap-2.5">
-          <Sparkles
-            className={`w-4 h-4 shrink-0 mt-0.5 ${
-              isViewingPastMonth ? 'text-amber-400' : 'text-cyan-400'
-            }`}
-          />
-          <div>
-            <span
-              className={`font-semibold flex items-center gap-2 flex-wrap ${
-                isViewingPastMonth ? 'text-amber-300' : 'text-cyan-300'
-              }`}
+        <div className="flex items-center gap-2 flex-wrap">
+          <span className="font-semibold text-content-primary capitalize">
+            {isViewingPastMonth ? `Rekod Bulan Lepas: ${selectedMonthLabel}` : selectedMonthLabel}
+          </span>
+          {!isViewingCurrentMonth && (
+            <button
+              type="button"
+              onClick={handleResetToCurrentMonth}
+              className="px-2 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-[10px] font-medium text-white transition-colors"
             >
-              <span>
-                {isViewingPastMonth ? 'Rekod Bulan Lepas:' : 'Active Cycle:'}{' '}
-                <span className="capitalize">{selectedMonthLabel}</span>
-              </span>
-              {!isViewingCurrentMonth && (
-                <button
-                  type="button"
-                  onClick={handleResetToCurrentMonth}
-                  className="px-2 py-0.5 rounded-md bg-white/10 hover:bg-white/20 text-[10px] font-medium text-white transition-colors"
-                >
-                  Kembali ke Bulan Semasa
-                </button>
-              )}
-            </span>
-            <p
-              className={`text-[11px] mt-0.5 leading-relaxed ${
-                isViewingPastMonth ? 'text-amber-200/80' : 'text-cyan-200/80'
-              }`}
-            >
-              {isViewingPastMonth
-                ? `Anda sedang melihat bayaran untuk ${selectedMonthLabel}. Klik "Tick ${selectedMonthShort}" untuk rekod bayaran bulan tersebut.`
-                : `Use the arrows to switch months if you need to tick a late payment for a previous month.`}
-            </p>
-          </div>
+              Bulan Semasa
+            </button>
+          )}
         </div>
 
-        {/* Month Switcher Controls */}
-        <div className="flex items-center gap-1.5 self-end sm:self-center shrink-0 bg-black/25 border border-white/10 rounded-xl p-1">
+        <div className="flex items-center gap-1 shrink-0">
           <button
             type="button"
             onClick={handlePrevMonth}
             title="Bulan Sebelumnya"
             aria-label="Bulan Sebelumnya"
-            className="p-1.5 rounded-lg hover:bg-white/10 text-white/75 hover:text-white transition-colors"
+            className="p-1 rounded-lg hover:bg-white/10 text-white/75 hover:text-white transition-colors"
           >
             <ChevronLeft className="w-4 h-4" />
           </button>
-          <span className="px-2.5 text-xs font-semibold text-white capitalize min-w-[115px] text-center">
-            {selectedMonthLabel}
-          </span>
           <button
             type="button"
             onClick={handleNextMonth}
             title="Bulan Seterusnya"
             aria-label="Bulan Seterusnya"
-            className="p-1.5 rounded-lg hover:bg-white/10 text-white/75 hover:text-white transition-colors"
+            className="p-1 rounded-lg hover:bg-white/10 text-white/75 hover:text-white transition-colors"
           >
             <ChevronRight className="w-4 h-4" />
           </button>
@@ -647,8 +552,6 @@ export const DebtsManagerCard: React.FC<DebtsManagerCardProps> = ({
                 : 0;
             const isFullyPaid = debt.currentBalance <= 0;
             const projection = calculateDebtPayoffProjection(debt);
-            const PriorityMeta = PRIORITY_LABELS[debt.priority || 'normal'];
-            const PriorityIcon = PriorityMeta.icon;
             const debtPayments = payments.filter((p) => p.debtId === debt.id);
 
             // Monthly Cycle Calculation in local timezone
@@ -676,30 +579,16 @@ export const DebtsManagerCard: React.FC<DebtsManagerCardProps> = ({
                         <Building className="w-3 h-3 text-content-tertiary" />
                         {debt.creditor}
                       </span>
-                      {debt.debtType === 'lumpsum_flexible' ? (
-                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-400/30 text-cyan-300 shadow-[0_0_10px_rgba(6,182,212,0.15)] flex items-center gap-1">
-                          <Sparkles className="w-3 h-3 text-cyan-400" />
-                          Flexible Debt / Lumpsum
-                        </span>
-                      ) : (
-                        <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-md border flex items-center gap-1 ${PriorityMeta.color} ${PriorityMeta.glow}`}
-                        >
-                          <PriorityIcon className="w-3 h-3" />
-                          {PriorityMeta.label}
+                      {debt.debtType === 'lumpsum_flexible' && (
+                        <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-400/30 text-cyan-300">
+                          Flexible
                         </span>
                       )}
                     </div>
 
                     <div className="flex items-center gap-3 text-xs text-content-tertiary flex-wrap">
-                      {debt.debtType === 'lumpsum_flexible' ? (
+                      {debt.debtType !== 'lumpsum_flexible' && (
                         <span>
-                          Monthly Commitment:{' '}
-                          <strong className="text-cyan-300 font-medium">None (Pay at your own pace)</strong>
-                        </span>
-                      ) : (
-                        <span>
-                          Installment:{' '}
                           <strong className="text-white font-mono">
                             {formatRM(debt.monthlyInstallment)}/mo
                           </strong>
@@ -707,7 +596,6 @@ export const DebtsManagerCard: React.FC<DebtsManagerCardProps> = ({
                       )}
                       {debt.interestRatePercent !== undefined && (
                         <span>
-                          Rate:{' '}
                           <strong className="text-content-secondary font-mono">
                             {debt.interestRatePercent}%
                           </strong>

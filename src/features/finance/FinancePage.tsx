@@ -31,8 +31,6 @@ import {
   CalendarDays,
   LayoutGrid,
   ShieldCheck,
-  AlertTriangle,
-  Flame,
   Settings2,
 } from 'lucide-react';
 
@@ -106,12 +104,11 @@ export const FinancePage: React.FC = () => {
     <div ref={containerRef} className="space-y-6 max-w-7xl mx-auto pb-16">
       {/* Page Heading & High-Level Stats */}
       <PageHeading
-        title="Finance Hub"
-        description="Command cash flow, eliminate debt liabilities, conquer impulse spending, and build high-conviction sinking funds."
+        title="Finance"
         stats={[
-          { label: 'Net Monthly Income', value: Math.round(monthlyIncome), icon: Wallet },
-          { label: 'Fixed Commitments', value: Math.round(totalCommitments), icon: CalendarDays },
-          { label: 'Debt Installments', value: Math.round(totalDebtInstallments), icon: CreditCard },
+          { label: 'Income', value: Math.round(monthlyIncome), icon: Wallet },
+          { label: 'Commitments', value: Math.round(totalCommitments), icon: CalendarDays },
+          { label: 'Debts', value: Math.round(totalDebtInstallments), icon: CreditCard },
           {
             label: 'Safe-to-Spend',
             value: Math.round(safeToSpend),
@@ -121,231 +118,64 @@ export const FinancePage: React.FC = () => {
         ]}
       />
 
-      {/* Visual Safe-to-Spend Centerpiece Banner */}
-      <div className="rounded-2xl border border-white/[0.08] bg-[#0c1527]/80 backdrop-blur-xl p-5 md:p-6 shadow-2xl relative overflow-hidden transition-all duration-300">
-        {/* Background ambient glowing orbs */}
-        <div
-          className={`absolute -top-20 -right-20 w-72 h-72 rounded-full blur-3xl pointer-events-none transition-colors duration-500 ${
-            cashFlowStatus === 'healthy'
-              ? 'bg-emerald-500/10'
-              : cashFlowStatus === 'caution'
-              ? 'bg-amber-500/10'
-              : 'bg-rose-500/10'
-          }`}
-        />
-        <div className="absolute -bottom-20 -left-20 w-72 h-72 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
-
-        <div className="relative z-10 space-y-6">
-          {/* Header Row */}
-          <div className="flex items-center justify-between flex-wrap gap-4">
-            <div className="flex items-center gap-3">
-              <div
-                className={`w-11 h-11 rounded-xl flex items-center justify-center border transition-all ${
+      {/* Minimalist Cash Flow Bar */}
+      <div className="rounded-2xl border border-white/[0.08] bg-[#0c1527]/80 backdrop-blur-xl px-5 py-3.5 shadow-xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex-1 space-y-1.5 min-w-0">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2">
+              <span className="font-semibold text-content-primary">Cash Flow</span>
+              <span
+                className={`text-[10px] font-bold px-2 py-0.5 rounded-full border uppercase tracking-wide ${
                   cashFlowStatus === 'healthy'
-                    ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.25)]'
+                    ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300'
                     : cashFlowStatus === 'caution'
-                    ? 'bg-amber-500/15 border-amber-400/30 text-amber-400 shadow-[0_0_15px_rgba(245,158,11,0.25)]'
-                    : 'bg-rose-500/15 border-rose-400/30 text-rose-400 shadow-[0_0_15px_rgba(244,63,94,0.25)]'
+                    ? 'bg-amber-500/15 border-amber-400/30 text-amber-300'
+                    : 'bg-rose-500/15 border-rose-400/30 text-rose-300'
                 }`}
               >
-                {cashFlowStatus === 'healthy' ? (
-                  <ShieldCheck className="w-6 h-6" />
-                ) : cashFlowStatus === 'caution' ? (
-                  <AlertTriangle className="w-6 h-6" />
-                ) : (
-                  <Flame className="w-6 h-6" />
-                )}
-              </div>
-
-              <div>
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <h3 className="text-lg font-bold text-content-primary">
-                    Safe-to-Spend Cash Flow Radar
-                  </h3>
-                  <span
-                    className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border tracking-wide uppercase ${
-                      cashFlowStatus === 'healthy'
-                        ? 'bg-emerald-500/15 border-emerald-400/30 text-emerald-300 shadow-[0_0_10px_rgba(16,185,129,0.2)]'
-                        : cashFlowStatus === 'caution'
-                        ? 'bg-amber-500/15 border-amber-400/30 text-amber-300 shadow-[0_0_10px_rgba(245,158,11,0.2)]'
-                        : 'bg-rose-500/15 border-rose-400/30 text-rose-300 shadow-[0_0_10px_rgba(244,63,94,0.2)]'
-                    }`}
-                  >
-                    {cashFlowStatus === 'healthy'
-                      ? 'HEALTHY CASH FLOW'
-                      : cashFlowStatus === 'caution'
-                      ? 'CAUTION / TIGHT BUFFER'
-                      : 'DEFICIT / CRITICAL RISK'}
-                  </span>
-                </div>
-                <p className="text-xs text-content-secondary mt-0.5">
-                  Real-time disposable liquidity calculated directly from your living commitments and debt obligations
-                </p>
-              </div>
+                {cashFlowStatus === 'healthy'
+                  ? 'Healthy'
+                  : cashFlowStatus === 'caution'
+                  ? 'Tight'
+                  : 'Deficit'}
+              </span>
             </div>
-
-            <button
-              type="button"
-              onClick={() => setIsProfileModalOpen(true)}
-              className="px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] text-content-primary text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 shadow-sm"
-            >
-              <Settings2 className="w-4 h-4 text-cyan-400" />
-              <span>Configure Income & Payday</span>
-            </button>
+            <span className="font-mono text-content-secondary">
+              {monthlyIncome > 0
+                ? `${formatRM(safeToSpend)} baki daripada ${formatRM(monthlyIncome)}`
+                : 'Belum tetapkan gaji'}
+            </span>
           </div>
 
-          {/* Visual Gauge & Breakdown Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
-            {/* Left: SVG Radial Semi-Circle Meter */}
-            <div className="lg:col-span-5 flex flex-col items-center justify-center p-4 rounded-xl border border-white/[0.06] bg-white/[0.02]">
-              <div className="relative w-48 h-28 flex items-end justify-center overflow-hidden">
-                <svg className="w-48 h-48 -mb-24" viewBox="0 0 100 100">
-                  {/* Background Track */}
-                  <path
-                    d="M 10,50 A 40,40 0 0,1 90,50"
-                    fill="none"
-                    stroke="rgba(255, 255, 255, 0.08)"
-                    strokeWidth="8"
-                    strokeLinecap="round"
-                  />
-                  {/* Animated Progress Arc */}
-                  <path
-                    d="M 10,50 A 40,40 0 0,1 90,50"
-                    fill="none"
-                    stroke={
-                      cashFlowStatus === 'healthy'
-                        ? '#34d399'
-                        : cashFlowStatus === 'caution'
-                        ? '#fbbf24'
-                        : '#f43f5e'
-                    }
-                    strokeWidth="8"
-                    strokeDasharray="126"
-                    strokeDashoffset={126 - (126 * Math.min(100, safeToSpendRatio)) / 100}
-                    strokeLinecap="round"
-                    className="transition-all duration-1000 ease-out"
-                    style={{
-                      filter: `drop-shadow(0 0 6px ${
-                        cashFlowStatus === 'healthy'
-                          ? 'rgba(52,211,153,0.5)'
-                          : cashFlowStatus === 'caution'
-                          ? 'rgba(251,191,36,0.5)'
-                          : 'rgba(244,63,94,0.5)'
-                      })`,
-                    }}
-                  />
-                </svg>
-
-                {/* Meter Center Numbers */}
-                <div className="absolute inset-0 flex flex-col items-center justify-end pb-1 text-center pointer-events-none">
-                  <span className="text-3xl font-extrabold font-mono tracking-tight text-white drop-shadow">
-                    {safeToSpendRatio}%
-                  </span>
-                  <span className="text-[10px] font-semibold text-content-secondary uppercase tracking-wider">
-                    Discretionary Buffer
-                  </span>
-                </div>
-              </div>
-
-              {/* Big Readout */}
-              <div className="mt-3 text-center">
-                <div className="text-2xl font-black font-mono tracking-tight text-emerald-400">
-                  {formatRM(safeToSpend)}
-                </div>
-                <div className="text-xs text-content-secondary mt-0.5">
-                  Safe unrestricted spending available this monthly cycle
-                </div>
-              </div>
+          {monthlyIncome > 0 && (
+            <div className="w-full h-2 rounded-full bg-black/40 overflow-hidden flex border border-white/[0.08]">
+              <div
+                className="bg-amber-400 transition-all duration-500"
+                style={{ width: `${commitmentsRatio}%` }}
+                title={`Commitments: ${formatRM(totalCommitments)} (${commitmentsRatio}%)`}
+              />
+              <div
+                className="bg-rose-400 transition-all duration-500"
+                style={{ width: `${debtRatio}%` }}
+                title={`Debts: ${formatRM(totalDebtInstallments)} (${debtRatio}%)`}
+              />
+              <div
+                className="bg-emerald-400 transition-all duration-500"
+                style={{ width: `${Math.min(100, safeToSpendRatio)}%` }}
+                title={`Safe-to-Spend: ${formatRM(safeToSpend)} (${safeToSpendRatio}%)`}
+              />
             </div>
-
-            {/* Right: Multi-Segment Allocation Bar & Detailed Stats */}
-            <div className="lg:col-span-7 space-y-4">
-              {monthlyIncome > 0 ? (
-                <>
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-xs font-semibold">
-                      <span className="text-content-secondary">Capital Allocation Spectrum</span>
-                      <span className="text-content-primary font-mono">{formatRM(monthlyIncome)} Net</span>
-                    </div>
-
-                    {/* Gradient Segmented Allocation Bar */}
-                    <div className="w-full h-4 rounded-full bg-black/40 overflow-hidden flex border border-white/[0.08] shadow-[inset_0_2px_8px_rgba(0,0,0,0.5)]">
-                      {/* Fixed Commitments */}
-                      <div
-                        className="bg-gradient-to-r from-amber-500 to-amber-400 transition-all duration-700 shadow-[0_0_10px_rgba(251,191,36,0.5)]"
-                        style={{ width: `${commitmentsRatio}%` }}
-                        title={`Fixed Commitments: ${formatRM(totalCommitments)} (${commitmentsRatio}%)`}
-                      />
-                      {/* Debt Service */}
-                      <div
-                        className="bg-gradient-to-r from-rose-500 to-rose-400 transition-all duration-700 shadow-[0_0_10px_rgba(244,63,94,0.5)]"
-                        style={{ width: `${debtRatio}%` }}
-                        title={`Debt Installments: ${formatRM(totalDebtInstallments)} (${debtRatio}%)`}
-                      />
-                      {/* Safe to Spend */}
-                      <div
-                        className="bg-gradient-to-r from-teal-400 to-emerald-400 transition-all duration-700 shadow-[0_0_10px_rgba(52,211,153,0.5)]"
-                        style={{ width: `${Math.min(100, safeToSpendRatio)}%` }}
-                        title={`Safe-to-Spend: ${formatRM(safeToSpend)} (${safeToSpendRatio}%)`}
-                      />
-                    </div>
-                  </div>
-
-                  {/* 3 Metric Breakdown Cards */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                    <div className="p-3 rounded-xl border border-white/[0.06] bg-white/[0.02]">
-                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-400 mb-1">
-                        <span className="w-2 h-2 rounded-full bg-amber-400 shadow-[0_0_6px_rgba(251,191,36,0.6)]" />
-                        Fixed Bills
-                      </div>
-                      <div className="text-base font-bold font-mono text-content-primary">
-                        {formatRM(totalCommitments)}
-                      </div>
-                      <div className="text-[10px] text-content-secondary mt-0.5">
-                        {commitmentsRatio}% of Net Income
-                      </div>
-                    </div>
-
-                    <div className="p-3 rounded-xl border border-white/[0.06] bg-white/[0.02]">
-                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-rose-400 mb-1">
-                        <span className="w-2 h-2 rounded-full bg-rose-400 shadow-[0_0_6px_rgba(244,63,94,0.6)]" />
-                        Debt Service
-                      </div>
-                      <div className="text-base font-bold font-mono text-content-primary">
-                        {formatRM(totalDebtInstallments)}
-                      </div>
-                      <div className="text-[10px] text-content-secondary mt-0.5">
-                        {debtRatio}% of Net Income
-                      </div>
-                    </div>
-
-                    <div className="p-3 rounded-xl border border-white/[0.06] bg-white/[0.02]">
-                      <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400 mb-1">
-                        <span className="w-2 h-2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.6)]" />
-                        Safe Discretionary
-                      </div>
-                      <div className="text-base font-bold font-mono text-emerald-400">
-                        {formatRM(safeToSpend)}
-                      </div>
-                      <div className="text-[10px] text-content-secondary mt-0.5">
-                        {safeToSpendRatio}% Remaining
-                      </div>
-                    </div>
-                  </div>
-                </>
-              ) : (
-                <div className="p-6 rounded-xl border border-dashed border-white/[0.1] bg-white/[0.02] text-center space-y-2">
-                  <p className="text-sm font-semibold text-content-primary">
-                    Net monthly income not yet configured
-                  </p>
-                  <p className="text-xs text-content-secondary max-w-md mx-auto">
-                    Set your monthly take-home pay and salary date to unlock real-time safe-to-spend ratios and capital budgeting.
-                  </p>
-                </div>
-              )}
-            </div>
-          </div>
+          )}
         </div>
+
+        <button
+          type="button"
+          onClick={() => setIsProfileModalOpen(true)}
+          className="px-3.5 py-2 rounded-xl bg-white/[0.04] hover:bg-white/[0.08] border border-white/[0.1] text-content-primary text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 shrink-0 self-end sm:self-center"
+        >
+          <Settings2 className="w-3.5 h-3.5 text-cyan-400" />
+          <span>Tetapan Gaji</span>
+        </button>
       </div>
 
       {/* Sub-Navigation Tabs */}
