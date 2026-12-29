@@ -12,32 +12,23 @@ import {
 } from '@/db/operations';
 import { PageHeading } from '@/components/ui/PageHeading';
 import { useReducedMotion } from '@/design/useReducedMotion';
-import { IbadahChecklistCard } from './components/IbadahChecklistCard';
 import { QadhaPrayerSection } from './components/QadhaPrayerSection';
 import { QadhaFastingSection } from './components/QadhaFastingSection';
 import {
-  Moon,
   Sparkles,
   Flame,
   LayoutGrid,
-  CheckCircle2,
 } from 'lucide-react';
 import { PrayerTimeName } from '@/domain/types';
 
 gsap.registerPlugin(useGSAP);
 
-type IbadahTab = 'all' | 'daily' | 'qadha_solat' | 'qadha_puasa';
+type IbadahTab = 'all' | 'qadha_solat' | 'qadha_puasa';
 
 export const IbadahPage: React.FC = () => {
   const [activeTab, setActiveTab] = useState<IbadahTab>('all');
-  const [ibadahStats, setIbadahStats] = useState<{ completed: number; total: number }>({
-    completed: 0,
-    total: 15,
-  });
   const containerRef = useRef<HTMLDivElement>(null);
   const reducedMotion = useReducedMotion();
-
-  const todayStr = new Date().toISOString().split('T')[0];
 
   // Reactive Dexie queries for Qadha debts
   const qadhaPrayers = useLiveQuery(() => db.qadhaPrayers.toArray(), []) ?? [];
@@ -140,14 +131,8 @@ export const IbadahPage: React.FC = () => {
       {/* Page Heading */}
       <PageHeading
         title="Ibadah & Spiritual Hub"
-        description="Checklist amalan harian, rekod qadha solat fardhu, dan kiraan qadha puasa & fidyah."
+        description="Rekod qadha solat fardhu dan kiraan qadha puasa & fidyah."
         stats={[
-          {
-            label: 'Checklist Harian',
-            value: ibadahStats.completed,
-            icon: Moon,
-            note: `of ${ibadahStats.total} selesai`,
-          },
           {
             label: 'Qadha Solat Debt',
             value: totalQadhaPrayersRemaining,
@@ -167,7 +152,6 @@ export const IbadahPage: React.FC = () => {
       <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
         {[
           { key: 'all', label: 'All Sections', icon: LayoutGrid },
-          { key: 'daily', label: `Checklist Harian (${ibadahStats.completed}/${ibadahStats.total})`, icon: CheckCircle2 },
           { key: 'qadha_solat', label: `Missed Prayers (${totalQadhaPrayersRemaining})`, icon: Flame },
           { key: 'qadha_puasa', label: `Fasting & Fidyah (${totalQadhaFastingRemaining}d)`, icon: Sparkles },
         ].map((tab) => {
@@ -193,15 +177,6 @@ export const IbadahPage: React.FC = () => {
 
       {/* Main Content Sections */}
       <div className="space-y-6">
-        {(activeTab === 'all' || activeTab === 'daily') && (
-          <div className="ibadah-card-anim">
-            <IbadahChecklistCard
-              todayStr={todayStr}
-              onCountChange={(completed, total) => setIbadahStats({ completed, total })}
-            />
-          </div>
-        )}
-
         {(activeTab === 'all' || activeTab === 'qadha_solat') && (
           <div className="ibadah-card-anim">
             <QadhaPrayerSection
